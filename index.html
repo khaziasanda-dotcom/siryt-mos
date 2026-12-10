@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SiRyt Mos? Wellness check-in</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3fb;--ink:#17233f;--panel:#fff;--line:#6b7a9c;--accent:#3347b0;--on:#fff;--soft:#ffe49a;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#111a30;--ink:#eef2ff;--panel:#1b2745;--line:#8795bb;--accent:#aebbff;--on:#111a30;--soft:#5a4a12;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.05rem/1.6 "Atkinson Hyperlegible",Verdana,sans-serif}
+main{max-width:36rem;margin:auto;padding:2rem 1rem}
+h1{font-size:2.6rem;line-height:1.1;margin:0 0 .5rem}
+fieldset{border:0;padding:0;margin:1.5rem 0}
+.moods{display:grid;grid-template-columns:repeat(auto-fit,minmax(6rem,1fr));gap:.5rem}
+.moods label{background:var(--panel);border:2px solid var(--line);border-radius:1rem;padding:.8rem;text-align:center;cursor:pointer}
+.moods label:has(:checked){background:var(--soft);border-color:var(--accent)}
+textarea{width:100%;min-height:5rem;padding:.7rem;font:inherit;color:inherit;background:var(--panel);border:2px solid var(--line);border-radius:.5rem}
+button{font:inherit;font-weight:700;padding:.7rem 1.2rem;border-radius:2rem;border:2px solid var(--accent);background:var(--accent);color:var(--on);cursor:pointer}
+button.plain{background:none;color:var(--accent)}
+:focus-visible,.moods label:focus-within{outline:3px solid var(--accent);outline-offset:3px}
+li{margin-bottom:.5rem}
+aside{background:var(--panel);border-radius:1rem;padding:1rem;margin-top:2rem}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<h1>SiRyt Mos?</h1>
+<p>A quick check-in. No account and no name needed. Your entries stay in this browser.</p>
+<form id="form">
+<fieldset>
+<legend>How are you feeling today?</legend>
+<div class="moods">
+<label><input type="radio" name="mood" value="Good" required> Good</label>
+<label><input type="radio" name="mood" value="Okay"> Okay</label>
+<label><input type="radio" name="mood" value="Stressed"> Stressed</label>
+<label><input type="radio" name="mood" value="Low"> Low</label>
+</div>
+</fieldset>
+<label for="note">Anything on your mind? (optional)</label>
+<textarea id="note" maxlength="300"></textarea>
+<p><button>Save check-in</button></p>
+</form>
+<p id="reply" role="status"></p>
+<h2>Your recent check-ins</h2>
+<ul id="list"></ul>
+<button class="plain" id="clear" type="button">Delete all entries</button>
+<aside>
+<strong>Need to talk to someone?</strong><br>
+SADAG Suicide Crisis Helpline (24 hours): <a href="tel:0800567567">0800 567 567</a><br>
+Higher Health, for students: <a href="tel:0800363636">0800 36 36 36</a><br>
+In immediate danger, call <a href="tel:112">112</a> from a mobile.
+</aside>
+</main>
+<script>
+const KEY = "checkins";
+const $ = id => document.getElementById(id);
+const replies = {
+  Good: "Saved. Glad today feels good.",
+  Okay: "Saved. Okay is a fine place to be.",
+  Stressed: "Saved. It may help to tell someone you trust what is piling up.",
+  Low: "Saved. You don’t have to carry this alone. Please reach out to someone you trust or a helpline below."
+};
+let entries = [];
+try { entries = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(entries)); return true; }
+  catch (e) { return false; }
+}
+function render() {
+  $("list").replaceChildren(...entries.slice(0, 7).map(item => {
+    const li = document.createElement("li");
+    li.textContent = `${item.date}: ${item.mood}. ${item.note}`;
+    return li;
+  }));
+  if (!entries.length) $("list").textContent = "No check-ins yet. Save your first one above.";
+}
+$("form").addEventListener("submit", event => {
+  event.preventDefault();
+  const mood = new FormData(event.target).get("mood");
+  entries.unshift({ date: new Date().toLocaleDateString(), mood, note: $("note").value.trim() });
+  $("reply").textContent = save() ? replies[mood] : "This browser blocked saving, so the entry will be lost when you close the page.";
+  event.target.reset();
+  render();
+});
+let armed = false;
+$("clear").addEventListener("click", () => {
+  armed = !armed;
+  if (!armed) { entries = []; save(); render(); }
+  $("clear").textContent = armed ? "Press again to delete everything" : "Delete all entries";
+});
+render();
+</script>
+</body>
+</html>
